@@ -1,0 +1,69 @@
+const fs = require("fs");
+
+const jsonObj = JSON.parse(fs.readFileSync("input.json", "utf8"));
+
+const totalRoots = jsonObj.keys.n;
+const numEq = jsonObj.keys.k;
+
+let xValues = [];
+let yValues = [];
+
+let idx = 0;
+for (let prop of Object.keys(jsonObj)) {
+    if (prop === "keys") continue;
+    idx++;
+    if (idx > numEq) break;
+
+    let radix = parseInt(jsonObj[prop].base);
+    let rawVal = jsonObj[prop].value;
+
+    let decodedVal = parseInt(rawVal, radix);
+
+    xValues.push(parseInt(prop));
+    yValues.push(decodedVal);
+}
+
+function constructVandermonde(vec, size) {
+    let matrix = [];
+    for (let r = 0; r < size; r++) {
+        let rowArr = [];
+        for (let c = 0; c < size; c++) {
+            rowArr.push(Math.pow(vec[r], c));
+        }
+        matrix.push(rowArr);
+    }
+    return matrix;
+}
+
+function solveGauss(mat, vec) {
+    let len = mat.length;
+
+    for (let r = 0; r < len; r++) {
+        let pivotRow = r;
+        for (let s = r + 1; s < len; s++) {
+            if (Math.abs(mat[s][r]) > Math.abs(mat[pivotRow][r])) pivotRow = s;
+        }
+
+        [mat[r], mat[pivotRow]] = [mat[pivotRow], mat[r]];
+        [vec[r], vec[pivotRow]] = [vec[pivotRow], vec[r]];
+
+        for (let s = r + 1; s < len; s++) {
+            let scale = mat[s][r] / mat[r][r];
+            for (let c = r; c < len; c++) mat[s][c] -= scale * mat[r][c];
+            vec[s] -= scale * vec[r];
+        }
+    }
+
+    let sol = Array(len).fill(0);
+    for (let r = len - 1; r >= 0; r--) {
+        let accum = vec[r];
+        for (let c = r + 1; c < len; c++) accum -= mat[r][c] * sol[c];
+        sol[r] = accum / mat[r][r];
+    }
+    return sol;
+}
+
+let mainMatrix = constructVandermonde(xValues, numEq);
+let polyCoeffs = solveGauss(mainMatrix, yValues);
+
+console.log("Constant term C =", polyCoeffs[0]);
